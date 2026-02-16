@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Batch {
+  id          String     @id @default(uuid())
+  title       String?
+  wish        String?
+  publicCode  String?    @unique // The master code for the batch
+  expiresAt   DateTime?
+  createdAt   DateTime   @default(now())
+  envelopes   Envelope[]
+}
+
+model Envelope {
+  id          String    @id @default(uuid())
+  batchId     String
+  batch       Batch     @relation(fields: [batchId], references: [id])
+  token       String?   @unique // Optional now, or kept for internal reference
+  amount      Float
+  isRedeemed  Boolean   @default(false)
+  redeemedAt  DateTime?
+  redeemedIp  String?   // Basic fingerprinting
+  recipientName String? // Name of the person who redeemed
+  
+  @@index([token])
+}

@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Database
+  db:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: tetlixi
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  # Backend
+  server:
+    build: ./server
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "mysql://root:rootpassword@db:3306/tetlixi"
+      PORT: 3000
+    depends_on:
+      - db
+    # Wait for DB to be ready before starting (basic wait-for-it pattern can be added in Dockerfile, but retry logic in code often suffices or restarts)
+
+  # Frontend (Served via nginx or dev server for now - let's use build->serve for MVP)
+  # For production, we usually build React and serve static files via Nginx.
+  # For this request, verifying locally, we can use a simple node serve or nginx.
+  client:
+    build: ./client
+    ports:
+      - "8999:80"
+    depends_on:
+      - server
+
+volumes:
+  db_data:
